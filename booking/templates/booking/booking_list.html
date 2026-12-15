@@ -1,0 +1,43 @@
+{% extends "booking/base.html" %}
+{% load booking_extras %}
+{% block title %}Bookings - EventHub Bahrain{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Bookings</h1>
+
+<form class="row g-2 mb-3" method="get">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <div class="col-sm-7 col-md-5"><input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search by reference, e.g. EVT-1A2B" aria-label="Search bookings"></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Search</button></div>
+</form>
+
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {% if not status %}active{% endif %}" href="{% url 'booking_list' %}">All</a></li>
+  {% for code, label in status_choices %}
+  <li class="nav-item"><a class="nav-link {% if status == code %}active{% endif %}" href="?status={{ code }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light"><tr><th>Reference</th><th>Event</th><th>Attendee</th><th class="text-end">Qty</th><th class="text-end">Total</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for b, event, attendee in rows %}
+        <tr>
+          <td class="fw-semibold">{{ b.reference }}</td>
+          <td>{{ event.title|truncatechars:30 }}</td>
+          <td>{{ attendee.full_name }}</td>
+          <td class="text-end">{{ b.quantity }}</td>
+          <td class="text-end">{{ b.total_fils|bhd }}</td>
+          <td><span class="badge bg-{{ b.status|status_badge }}">{{ b.get_status_display }}</span></td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'booking_detail' b.pk %}">Open</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No bookings match this filter.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-muted small mt-2">Showing up to 200 bookings, newest first.</p>
+{% endblock %}

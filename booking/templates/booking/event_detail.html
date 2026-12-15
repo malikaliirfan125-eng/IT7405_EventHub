@@ -1,0 +1,123 @@
+{% extends "booking/base.html" %}
+{% load booking_extras %}
+{% block title %}{{ event.title }} - EventHub Bahrain{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'event_list' %}">Events</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ event.title }}</li>
+</ol></nav>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <h1 class="h4">{{ event.title }}
+              <span class="badge bg-{{ event.status|status_badge }} fs-6">{{ event.get_status_display }}</span></h1>
+            <div class="text-muted">{{ event.venue }}, {{ event.city }}</div>
+            <div class="text-muted">{{ event.starts_at|date:"l d F Y, H:i" }}</div>
+          </div>
+          <div class="text-nowrap">
+            {% if event.status != 'CANCELLED' %}<a class="btn btn-outline-primary btn-sm" href="{% url 'event_edit' event.pk %}">Edit</a>{% endif %}
+            <a class="btn btn-outline-danger btn-sm" href="{% url 'event_delete' event.pk %}">Delete</a>
+          </div>
+        </div>
+        {% if event.description %}<p class="mt-3 mb-0">{{ event.description|linebreaksbr }}</p>{% endif %}
+        <hr>
+        <div class="row text-center">
+          <div class="col"><div class="text-muted small">Tickets sold</div><div class="h5 mb-0">{{ tickets_sold }}</div></div>
+          <div class="col"><div class="text-muted small">Revenue</div><div class="h5 mb-0">{{ revenue_fils|bhd }}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Ticket tiers</span>
+        {% if event.status != 'CANCELLED' %}<a class="btn btn-sm btn-primary" href="{% url 'tier_create' event.pk %}">Add tier</a>{% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+          <thead class="table-light"><tr><th>Tier</th><th class="text-end">Price</th><th style="width:30%">Sold</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+          {% for t in tiers %}
+            <tr>
+              <td>{{ t.name }}{% if t.is_sold_out %} <span class="badge bg-danger">Sold out</span>{% endif %}</td>
+              <td class="text-end">{% if t.price_fils == 0 %}Free{% else %}{{ t.price_fils|bhd }}{% endif %}</td>
+              <td>
+                <div class="progress" role="progressbar" aria-label="Seats sold" aria-valuenow="{{ t.percent_sold }}" aria-valuemin="0" aria-valuemax="100" style="height: 8px;">
+                  <div class="progress-bar" style="width: {{ t.percent_sold }}%"></div></div>
+                <div class="small text-muted">{{ t.sold }} / {{ t.capacity }}</div>
+              </td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'tier_edit' t.pk %}">Edit</a>
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'tier_delete' t.pk %}">Delete</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No tiers yet. Add one before publishing.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">Bookings for this event</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light"><tr><th>Reference</th><th>Attendee</th><th>Tier</th><th class="text-end">Qty</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for b, attendee, tier_name in rows %}
+            <tr>
+              <td><a href="{% url 'booking_detail' b.pk %}">{{ b.reference }}</a></td>
+              <td>{{ attendee.full_name }}</td>
+              <td>{{ tier_name }}</td>
+              <td class="text-end">{{ b.quantity }}</td>
+              <td><span class="badge bg-{{ b.status|status_badge }}">{{ b.get_status_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No bookings yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if status_form %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white fw-semibold">Update status</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'event_change_status' event.pk %}">
+          {% csrf_token %}
+          <div class="mb-2">{{ status_form.status }}</div>
+          <button class="btn btn-primary w-100" type="submit">Change status</button>
+        </form>
+        <div class="form-text mt-2">Cancelling an event cancels its confirmed bookings and frees the seats.</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">Book tickets</div>
+      <div class="card-body">
+      {% if booking_form %}
+        <form method="post" action="{% url 'booking_create' event.pk %}">
+          {% csrf_token %}
+          <div class="mb-2"><label class="form-label" for="{{ booking_form.attendee.id_for_label }}">Attendee</label>{{ booking_form.attendee }}</div>
+          <div class="mb-2"><label class="form-label" for="{{ booking_form.tier.id_for_label }}">Ticket tier</label>{{ booking_form.tier }}</div>
+          <div class="mb-3"><label class="form-label" for="{{ booking_form.quantity.id_for_label }}">Quantity</label>{{ booking_form.quantity }}</div>
+          <button class="btn btn-success w-100" type="submit">Book</button>
+        </form>
+        <div class="form-text mt-2">Need a new attendee first? <a href="{% url 'attendee_create' %}">Add one</a>.</div>
+      {% else %}
+        <p class="text-muted mb-0">Booking is open only for published events that have not started yet.</p>
+      {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

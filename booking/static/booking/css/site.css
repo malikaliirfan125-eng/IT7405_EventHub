@@ -1,0 +1,4 @@
+/* Small additions on top of Bootstrap 5 */
+.stat-card { transition: transform .12s ease, box-shadow .12s ease; }
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .12) !important; }
+.table > :not(caption) > * > * { padding-top: .65rem; padding-bottom: .65rem; }

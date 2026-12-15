@@ -1,0 +1,45 @@
+{% extends "booking/base.html" %}
+{% load booking_extras %}
+{% block title %}{{ attendee.full_name }} - EventHub Bahrain{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'attendee_list' %}">Attendees</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ attendee.full_name }}</li>
+</ol></nav>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body d-flex flex-wrap justify-content-between gap-3">
+    <div>
+      <h1 class="h4">{{ attendee.full_name }}</h1>
+      <div>{{ attendee.email }}</div>
+      {% if attendee.phone %}<div>{{ attendee.phone }}</div>{% endif %}
+    </div>
+    <div class="align-self-start">
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'attendee_edit' attendee.pk %}">Edit</a>
+      <a class="btn btn-outline-danger btn-sm" href="{% url 'attendee_delete' attendee.pk %}">Delete</a>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 mb-2">Booking history</h2>
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead class="table-light"><tr><th>Reference</th><th>Event</th><th class="text-end">Qty</th><th class="text-end">Total</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for b, event in rows %}
+        <tr>
+          <td><a href="{% url 'booking_detail' b.pk %}">{{ b.reference }}</a></td>
+          <td>{{ event.title }}</td>
+          <td class="text-end">{{ b.quantity }}</td>
+          <td class="text-end">{{ b.total_fils|bhd }}</td>
+          <td><span class="badge bg-{{ b.status|status_badge }}">{{ b.get_status_display }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No bookings yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

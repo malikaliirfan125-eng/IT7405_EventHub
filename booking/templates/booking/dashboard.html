@@ -1,0 +1,87 @@
+{% extends "booking/base.html" %}
+{% load booking_extras %}
+{% block title %}Dashboard - EventHub Bahrain{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Dashboard</h1>
+
+<div class="row g-3 mb-4">
+  {% for label, count, code in event_counts %}
+  <div class="col-6 col-lg-3">
+    <a class="text-decoration-none" href="{% url 'event_list' %}?status={{ code }}">
+      <div class="card stat-card h-100 shadow-sm">
+        <div class="card-body">
+          <div class="text-muted small">{{ label }} events</div>
+          <div class="display-6"><span class="badge bg-{{ code|status_badge }}">{{ count }}</span></div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+  <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="text-muted small">Attendees</div><div class="display-6">{{ attendee_count }}</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Tickets sold (active bookings)</div><div class="h3 mb-0">{{ tickets_sold }}</div></div></div></div>
+  <div class="col-md-6"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Revenue (active bookings)</div><div class="h3 mb-0">{{ revenue_fils|bhd }}</div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Upcoming published events</span>
+        <a class="btn btn-sm btn-primary" href="{% url 'event_create' %}">New event</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for ev in upcoming %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>
+              <a href="{% url 'event_detail' ev.pk %}">{{ ev.title }}</a>
+              <span class="text-muted small d-block">{{ ev.venue }}, {{ ev.city }}</span></span>
+            <span class="small text-nowrap">{{ ev.starts_at|date:"d M Y, H:i" }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">No upcoming published events.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">Recent bookings</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <tbody>
+          {% for b in recent_bookings %}
+            <tr>
+              <td><a href="{% url 'booking_detail' b.pk %}">{{ b.reference }}</a></td>
+              <td>{{ b.quantity }} ticket{{ b.quantity|pluralize }}</td>
+              <td>{{ b.total_fils|bhd }}</td>
+              <td><span class="badge bg-{{ b.status|status_badge }}">{{ b.get_status_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td class="text-center text-muted py-3">No bookings yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm {% if almost_full %}border-warning{% endif %}">
+      <div class="card-header bg-white fw-semibold">Almost sold out</div>
+      <ul class="list-group list-group-flush">
+        {% for t in almost_full %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ t.name }}</span>
+            <span class="badge bg-warning text-dark">{{ t.remaining }} left</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">No published tier has 10 or fewer seats left.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

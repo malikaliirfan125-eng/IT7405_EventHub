@@ -1,0 +1,50 @@
+{% extends "booking/base.html" %}
+{% load booking_extras %}
+{% block title %}{{ booking.reference }} - EventHub Bahrain{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'booking_list' %}">Bookings</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ booking.reference }}</li>
+</ol></nav>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h1 class="h4">{{ booking.reference }}
+          <span class="badge bg-{{ booking.status|status_badge }} fs-6">{{ booking.get_status_display }}</span></h1>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Event</dt>
+          <dd class="col-sm-8"><a href="{% url 'event_detail' event.pk %}">{{ event.title }}</a><br>
+            <span class="text-muted small">{{ event.starts_at|date:"D d M Y, H:i" }} &middot; {{ event.venue }}</span></dd>
+          <dt class="col-sm-4">Attendee</dt>
+          <dd class="col-sm-8"><a href="{% url 'attendee_detail' attendee.pk %}">{{ attendee.full_name }}</a> ({{ attendee.email }})</dd>
+          <dt class="col-sm-4">Ticket tier</dt><dd class="col-sm-8">{{ tier.name }}</dd>
+          <dt class="col-sm-4">Quantity</dt><dd class="col-sm-8">{{ booking.quantity }}</dd>
+          <dt class="col-sm-4">Price per ticket</dt><dd class="col-sm-8">{{ booking.unit_price_fils|bhd }}</dd>
+          <dt class="col-sm-4">Total</dt><dd class="col-sm-8 fw-bold">{{ booking.total_fils|bhd }}</dd>
+          <dt class="col-sm-4">Booked</dt><dd class="col-sm-8">{{ booking.booked_at|date:"d M Y H:i" }}</dd>
+          {% if booking.checked_in_at %}<dt class="col-sm-4">Checked in</dt><dd class="col-sm-8">{{ booking.checked_in_at|date:"d M Y H:i" }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    {% if status_form %}
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold">Update status</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'booking_change_status' booking.pk %}">
+          {% csrf_token %}
+          <div class="mb-2">{{ status_form.status }}</div>
+          <button class="btn btn-primary w-100" type="submit">Change status</button>
+        </form>
+        <div class="form-text mt-2">Cancelling returns the tickets to the tier.</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-secondary mb-0">This booking is final and can no longer change status.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

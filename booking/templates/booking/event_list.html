@@ -1,0 +1,55 @@
+{% extends "booking/base.html" %}
+{% load booking_extras %}
+{% block title %}Events - EventHub Bahrain{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Events</h1>
+  <a class="btn btn-primary" href="{% url 'event_create' %}">Create event</a>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search by title" aria-label="Search events"></div>
+  <div class="col-6 col-md-3">
+    <select class="form-select" name="category" aria-label="Category">
+      <option value="">All categories</option>
+      {% for code, label in categories %}<option value="{{ code }}" {% if category == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <select class="form-select" name="status" aria-label="Status">
+      <option value="">All statuses</option>
+      {% for code, label in statuses %}<option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Filter</button>
+    {% if query or category or status %}<a class="btn btn-link" href="{% url 'event_list' %}">Clear</a>{% endif %}</div>
+</form>
+
+<div class="row g-3">
+  {% for row in rows %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100 shadow-sm stat-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <span class="text-muted small">{{ row.event.get_category_display }}</span>
+          <span class="badge bg-{{ row.event.status|status_badge }}">{{ row.event.get_status_display }}</span>
+        </div>
+        <h2 class="h5 mt-2"><a class="stretched-link text-decoration-none" href="{% url 'event_detail' row.event.pk %}">{{ row.event.title }}</a></h2>
+        <div class="small text-muted">{{ row.event.venue }}, {{ row.event.city }}</div>
+        <div class="small text-muted mb-3">{{ row.event.starts_at|date:"D d M Y, H:i" }}</div>
+        {% if row.capacity %}
+          <div class="progress" role="progressbar" aria-label="Seats sold" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100" style="height: 8px;">
+            <div class="progress-bar" style="width: {{ row.percent }}%"></div>
+          </div>
+          <div class="small text-muted mt-1">{{ row.sold }} / {{ row.capacity }} tickets sold</div>
+        {% else %}
+          <div class="small text-muted">No ticket tiers yet</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="alert alert-secondary">No events match your filters.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}
